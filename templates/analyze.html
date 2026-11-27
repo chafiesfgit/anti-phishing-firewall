@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Analyze{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <h1>Analyze an email</h1>
+  <p class="muted">Paste an email (or load one from the demo inbox). Three detectors score it
+    independently, a Logistic Regression fuses their scores, and the policy decides
+    <span class="tag deliver">Deliver</span>, <span class="tag quarantine">Quarantine</span>
+    or <span class="tag block">Block</span>.</p>
+</section>
+
+<div class="analyze-grid">
+  <!-- ── Input form ── -->
+  <form id="analyze-form" class="card" novalidate>
+    <div class="example-buttons">
+      <button type="button" class="btn btn-outline" id="load-phishing">Load a phishing example</button>
+      <button type="button" class="btn btn-outline" id="load-legit">Load a legitimate example</button>
+    </div>
+    <p id="example-info" class="muted small" hidden></p>
+
+    <label for="sender">Sender</label>
+    <input id="sender" name="sender" type="text" placeholder="Name &lt;someone@example.com&gt;" autocomplete="off">
+
+    <label for="subject">Subject</label>
+    <input id="subject" name="subject" type="text" placeholder="Subject line" autocomplete="off">
+
+    <label for="body">Body <span class="muted small">(required)</span></label>
+    <textarea id="body" name="body" rows="14" placeholder="Paste the email text here..."></textarea>
+    <div class="form-footer">
+      <span id="char-count" class="muted small">0 / 20,000 characters</span>
+      <button type="submit" class="btn btn-primary" id="analyze-btn">Analyze</button>
+    </div>
+    <p id="form-error" class="error" role="alert" hidden></p>
+  </form>
+
+  <!-- ── Result panel (filled by analyze.js) ── -->
+  <section id="result" class="card result-panel" aria-live="polite">
+    <div class="placeholder">
+      <div class="placeholder-icon" aria-hidden="true">✉</div>
+      <p>The analysis result will appear here.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analyze.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,351 @@
+/*
+ * style.css - design of the Anti-Phishing Firewall demo.
+ *
+ * Action colors are defined once as variables and used everywhere:
+ *   Deliver = green, Quarantine = orange, Block = red.
+ *
+ * Breakpoints (see the media queries at the end):
+ *   >= 1100 px  Analyze page in two columns (form | result)
+ *   >=  900 px  Live inbox with 3 folders side by side, each scrolling on its own
+ *   <=  640 px  phone: architecture diagram stacked vertically
+ */
+
+/* ── Design tokens ─────────────────────────────────────────────────────── */
+:root {
+  --deliver: #1e8e3e;
+  --deliver-bg: #e6f4ea;
+  --quarantine: #e37400;
+  --quarantine-bg: #fef3e2;
+  --block: #d93025;
+  --block-bg: #fce8e6;
+
+  --navy: #13294b;
+  --primary: #1a56db;
+  --primary-dark: #1446b8;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+* { box-sizing: border-box; }
+/* The "hidden" attribute must win over display:flex/grid set below */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1 { font-size: 1.6rem; margin: 0 0 0.3rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.8rem; }
+h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;
+     color: var(--muted); margin: 1.4rem 0 0.6rem; }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.error { color: var(--block); background: var(--block-bg); padding: 0.6rem 0.8rem;
+         border-radius: 8px; margin: 0.8rem 0 0; }
+
+/* ── Top bar & footer ──────────────────────────────────────────────────── */
+.topbar { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 10; }
+.topbar-inner { max-width: 1400px; margin: 0 auto; padding: 0.7rem 16px;
+                display: flex; align-items: center; justify-content: space-between;
+                gap: 1rem; flex-wrap: wrap; }
+.brand { color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05rem;
+         display: flex; align-items: center; gap: 0.5rem; }
+.brand-icon { font-size: 1.3rem; }
+.nav { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.nav a { color: #cbd5e1; text-decoration: none; padding: 0.4rem 0.8rem; border-radius: 6px; }
+.nav a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.nav a.active { color: #fff; background: rgba(255, 255, 255, 0.16); }
+
+.footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1.5rem 16px;
+          border-top: 1px solid var(--border); margin-top: 2rem; }
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.container { max-width: 1400px; width: 100%; margin: 0 auto; padding: 1.5rem 16px; flex: 1; }
+.page-head { margin-bottom: 1.2rem; }
+.page-head p { margin: 0; max-width: 900px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 1.2rem; margin-bottom: 1.2rem; min-width: 0; }
+
+/* ── Small colored labels ─────────────────────────────────────────────── */
+.tag { display: inline-block; padding: 0 0.45rem; border-radius: 4px; font-weight: 600; font-size: 0.85em; }
+.tag.deliver { color: var(--deliver); background: var(--deliver-bg); }
+.tag.quarantine { color: var(--quarantine); background: var(--quarantine-bg); }
+.tag.block { color: var(--block); background: var(--block-bg); }
+
+/* ✓ / ✗ / ⏸ markers (correct / error / held for review) */
+.marker { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em;
+          border-radius: 50%; font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+.marker.ok { color: var(--deliver); background: var(--deliver-bg); }
+.marker.bad { color: #fff; background: var(--block); }
+.marker.hold { color: var(--quarantine); background: var(--quarantine-bg); }
+
+/* ── Buttons & form ───────────────────────────────────────────────────── */
+.btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 0.55rem 1rem; cursor: pointer;
+       border: 1px solid transparent; transition: background 0.15s, border-color 0.15s; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+.btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+label { display: block; font-weight: 600; margin: 0.9rem 0 0.3rem; }
+input[type="text"], textarea, select {
+  width: 100%; font: inherit; color: var(--text); padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border); border-radius: 8px; background: #fff;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid rgba(26, 86, 219, 0.25); border-color: var(--primary); }
+textarea { resize: vertical; min-height: 220px; font-family: Consolas, "Courier New", monospace; font-size: 0.88rem; }
+
+.example-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.form-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; gap: 1rem; }
+#char-count.over { color: var(--block); font-weight: 600; }
+
+/* ── Analyze page ─────────────────────────────────────────────────────── */
+/* Stacked by default; two columns from 1100 px (see media queries). */
+.analyze-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.analyze-grid .card { margin-bottom: 0; }
+
+.placeholder { min-height: 260px; display: flex; flex-direction: column;
+               align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+.placeholder-icon { font-size: 2.8rem; opacity: 0.4; }
+
+/* Big verdict badge */
+.verdict { border-radius: var(--radius); padding: 1rem 1.2rem; color: #fff; text-align: center; }
+.verdict.deliver { background: var(--deliver); }
+.verdict.quarantine { background: var(--quarantine); }
+.verdict.block { background: var(--block); }
+.verdict-action { font-size: 2rem; font-weight: 800; letter-spacing: 0.08em; }
+.verdict-score { opacity: 0.95; }
+
+.truth { margin-top: 0.8rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+/* Detector score bars */
+.vector { margin-bottom: 0.8rem; }
+.vector-head { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; font-size: 0.92rem; }
+.bar { height: 10px; background: #edf0f5; border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+.bar-fill.risk-low { background: var(--deliver); }
+.bar-fill.risk-mid { background: var(--quarantine); }
+.bar-fill.risk-high { background: var(--block); }
+.bar-fill.disabled { background: repeating-linear-gradient(45deg, #e5e7eb 0 6px, #f3f4f6 6px 12px); }
+
+/* Decision policy scale: 3 colored zones + marker for the fused score */
+.scale { position: relative; display: flex; height: 16px; border-radius: 8px; overflow: visible; margin-top: 0.4rem; }
+.scale-zone { height: 100%; opacity: 0.85; }
+.scale-zone.deliver { background: var(--deliver); border-radius: 8px 0 0 8px; }
+.scale-zone.quarantine { background: var(--quarantine); }
+.scale-zone.block { background: var(--block); border-radius: 0 8px 8px 0; }
+.scale-marker { position: absolute; top: -6px; width: 4px; height: 28px; background: #111827;
+                border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 0 2px #fff; }
+.scale-ticks { position: relative; height: 1.4rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+.scale-ticks span { position: absolute; white-space: nowrap; }
+.scale-ticks .tick-low { transform: translateX(-0.4em); }
+.scale-ticks .tick-high { transform: translateX(calc(-100% + 0.4em)); }
+.scale-ends { display: flex; justify-content: space-between; margin-top: -0.2rem; }
+
+.reasons { margin: 0; padding-left: 1.2rem; }
+.reasons li { margin-bottom: 0.25rem; }
+
+.url-list { list-style: none; margin: 0; padding: 0; }
+.url-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
+               padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.url-text { font-family: Consolas, "Courier New", monospace; font-size: 0.85rem;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.url-score { font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+.url-score.risk-low { color: var(--deliver); }
+.url-score.risk-mid { color: var(--quarantine); }
+.url-score.risk-high { color: var(--block); }
+.timing { margin-top: 1rem; }
+
+/* Loading spinner */
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #c7d2fe;
+           border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.spinner.big { width: 34px; height: 34px; border-width: 3px; margin-bottom: 0.6rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Live inbox page ──────────────────────────────────────────────────── */
+.controls { display: flex; align-items: center; gap: 1rem 1.5rem; flex-wrap: wrap; }
+.control-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.speed { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.speed select { width: auto; }
+.progress-wrap { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 0.7rem; }
+.progress { flex: 1; height: 8px; background: #edf0f5; border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--primary); transition: width 0.3s; }
+
+.incoming { display: flex; align-items: center; gap: 0.7rem; background: #eef2ff; border: 1px solid #c7d2fe;
+            border-radius: var(--radius); padding: 0.7rem 1rem; margin-bottom: 1.2rem;
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Folders: stacked by default; 3 columns from 900 px (see media queries). */
+.folders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+.folder { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+          box-shadow: var(--shadow); border-top: 5px solid; display: flex; flex-direction: column; min-width: 0; }
+.folder.deliver { border-top-color: var(--deliver); }
+.folder.quarantine { border-top-color: var(--quarantine); }
+.folder.block { border-top-color: var(--block); }
+.folder h2 { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem;
+             margin: 0; border-bottom: 1px solid var(--border); font-size: 1rem; flex-shrink: 0; }
+.count { min-width: 2rem; text-align: center; border-radius: 999px; padding: 0.1rem 0.6rem; color: #fff; font-size: 0.9rem; }
+.folder.deliver .count { background: var(--deliver); }
+.folder.quarantine .count { background: var(--quarantine); }
+.folder.block .count { background: var(--block); }
+.folder-list { padding: 0.7rem; display: flex; flex-direction: column; gap: 0.5rem;
+               overflow-y: auto; min-height: 90px; max-height: 320px; }
+
+/* One email card */
+.mail-card { font: inherit; text-align: left; width: 100%; cursor: pointer; background: #fff; flex-shrink: 0;
+             border: 1px solid var(--border); border-left: 4px solid; border-radius: 8px; padding: 0.55rem 0.7rem;
+             transition: box-shadow 0.15s, transform 0.15s; }
+.mail-card:hover { box-shadow: 0 4px 12px rgba(16, 24, 40, 0.12); transform: translateY(-1px); }
+.mail-card.deliver { border-left-color: var(--deliver); }
+.mail-card.quarantine { border-left-color: var(--quarantine); }
+.mail-card.block { border-left-color: var(--block); }
+.mail-card.appear { animation: appear 0.35s ease; }
+@keyframes appear { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.mail-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.mail-sender { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-subject { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-score { font-size: 0.82rem; color: var(--muted); }
+
+/* Summary tiles (inbox) and policy cards (performance): all the same size and style */
+.summary-grid, .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; }
+.stat { border-radius: 8px; padding: 0.9rem 1rem; border-left: 4px solid; background: #f9fafb;
+        display: flex; flex-direction: column; justify-content: center; min-height: 92px; }
+.stat.deliver { border-color: var(--deliver); background: var(--deliver-bg); }
+.stat.quarantine { border-color: var(--quarantine); background: var(--quarantine-bg); }
+.stat.block { border-color: var(--block); background: var(--block-bg); }
+.stat.neutral { border-color: var(--primary); background: #eef2ff; }
+.stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.stat-label { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* Detail modal (inbox) - also used as the base of the figure lightbox */
+.modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex;
+         align-items: flex-start; justify-content: center; padding: 2rem 16px; overflow-y: auto; z-index: 50; }
+.modal-box { position: relative; background: #fff; border-radius: var(--radius); width: 100%; max-width: 680px;
+             padding: 1.4rem; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+.modal-box h2 { padding-right: 2rem; overflow-wrap: anywhere; }
+.modal-close { position: absolute; top: 0.6rem; right: 0.8rem; border: 0; background: none; font-size: 1.5rem;
+               line-height: 1; cursor: pointer; color: var(--muted); padding: 0.2rem 0.4rem; border-radius: 6px; }
+.modal-close:hover { color: var(--text); background: #f3f4f6; }
+.email-body { margin-top: 1rem; }
+.email-body summary { cursor: pointer; font-weight: 600; }
+.email-body pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f9fafb; border: 1px solid var(--border);
+                  border-radius: 8px; padding: 0.8rem; font-size: 0.82rem; max-height: 300px; overflow-y: auto; }
+
+/* ── Performance page ─────────────────────────────────────────────────── */
+/*
+ * Architecture diagram. Rows of 3 boxes use a grid with gap --g. The "fan"
+ * connectors are drawn with thin absolutely-positioned lines whose x positions
+ * are the centers of those 3 columns: (100% - 2g) / 6, 50%, and the mirror.
+ */
+.arch { --g: 1rem; --line: #13294b; margin: 0.5rem 0 1rem; }
+.arch-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.arch-single { display: flex; justify-content: center; }
+.arch-single .arch-box { width: calc((100% - 2 * var(--g)) / 3); min-width: 220px; }
+.arch-box { border: 2px solid var(--navy); border-radius: 8px; padding: 0.6rem 0.5rem; text-align: center;
+            font-weight: 600; background: #f8fafc; }
+.arch-box small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.arch-box code { display: inline-block; margin-top: 0.3rem; font-size: 0.78rem; font-weight: 600;
+                 background: #e8edf5; color: var(--navy); padding: 0.05rem 0.45rem; border-radius: 4px; }
+.arch-box.input { border-style: dashed; }
+.arch-box.fusion { background: var(--navy); color: #fff; }
+.arch-box.fusion small { color: #cbd5e1; }
+.arch-box.fusion code { background: rgba(255, 255, 255, 0.15); color: #fff; }
+.arch-box.deliver { border-color: var(--deliver); background: var(--deliver-bg); color: var(--deliver); }
+.arch-box.quarantine { border-color: var(--quarantine); background: var(--quarantine-bg); color: var(--quarantine); }
+.arch-box.block { border-color: var(--block); background: var(--block-bg); color: var(--block); }
+
+.fan { position: relative; height: 44px; }
+.fan span { position: absolute; width: 2px; background: var(--line); transform: translateX(-1px); }
+/* the horizontal bar joining the 3 column centers */
+.fan::before { content: ""; position: absolute; top: 50%; height: 2px; background: var(--line);
+               left: calc((100% - 2 * var(--g)) / 6); right: calc((100% - 2 * var(--g)) / 6); }
+.fan .stem { left: 50%; }
+.fan .leg:nth-of-type(2) { left: calc((100% - 2 * var(--g)) / 6); }
+.fan .leg:nth-of-type(3) { left: 50%; }
+.fan .leg:nth-of-type(4) { left: calc(100% - (100% - 2 * var(--g)) / 6); }
+/* fan-out: stem in the top half, legs in the bottom half ending with an arrowhead */
+.fan-out .stem { top: 0; height: 50%; }
+.fan-out .leg { top: 50%; bottom: 6px; }
+.fan-out .leg::after,
+.fan-in .stem::after { content: ""; position: absolute; bottom: -6px; left: -5px;
+                       border: 6px solid transparent; border-bottom: 0; border-top-color: var(--line); }
+/* fan-in: legs in the top half, stem in the bottom half ending with an arrowhead */
+.fan-in .leg { top: 0; height: 50%; }
+.fan-in .stem { top: 50%; bottom: 6px; }
+.arch-phone-arrow { display: none; text-align: center; color: var(--navy); font-weight: 700; margin: 0.3rem 0; }
+
+/* Comparison table: compact so all 8 columns fit from ~1024 px; scrolls inside its box if narrower */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.metrics { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.metrics th, .metrics td { padding: 0.5rem 0.55rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.metrics th:first-child, .metrics td:first-child { text-align: left; white-space: normal; min-width: 150px; }
+.metrics th { background: #f8fafc; font-weight: 600; }
+.metrics tr.highlight td { background: #eef2ff; font-weight: 700; color: var(--navy); }
+.metrics tr.highlight td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+
+/* Figure gallery: every image is loaded immediately and shown in a fixed-ratio frame */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.gallery figure { margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff;
+                  display: flex; flex-direction: column; }
+.figure-btn { display: block; width: 100%; padding: 0.5rem; border: 0; background: #fff; cursor: zoom-in; }
+.figure-btn img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; }
+.figure-btn:hover img, .figure-btn:focus-visible img { opacity: 0.85; }
+.gallery figcaption { padding: 0.6rem 0.8rem; font-size: 0.85rem; color: var(--muted);
+                      border-top: 1px solid var(--border); flex: 1; }
+
+/* Lightbox (enlarged figure) */
+.lightbox { align-items: center; padding: 1rem; }
+.lightbox-box { position: relative; background: #fff; border-radius: var(--radius); padding: 2.6rem 1rem 1rem;
+                max-width: min(1400px, 96vw); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+.lightbox-box img { display: block; max-width: 100%; max-height: calc(100vh - 9rem); margin: 0 auto; object-fit: contain; }
+.lightbox-box p { margin: 0.6rem 0 0; text-align: center; font-size: 0.9rem; }
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+/* Laptop / projector: Analyze form | result side by side */
+@media (min-width: 1100px) {
+  .analyze-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .result-panel { min-height: 420px; }
+  .result-panel .placeholder { min-height: 380px; }
+}
+
+/* Live inbox: 3 folders side by side, fixed height, each list scrolls on its own */
+@media (min-width: 900px) {
+  .folders { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 100vh minus the top bar, title, controls and "Analyzing" strip (~380 px) */
+  .folder { height: clamp(280px, calc(100vh - 385px), 720px); }
+  .folder-list { flex: 1; max-height: none; min-height: 0; }
+}
+
+/* Two policy cards per row would look uneven: use 5 equal columns when there is room */
+@media (min-width: 1000px) {
+  .policy-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* Phone: architecture diagram stacked vertically */
+@media (max-width: 640px) {
+  h1 { font-size: 1.35rem; }
+  .verdict-action { font-size: 1.6rem; }
+  .form-footer { flex-direction: column; align-items: stretch; }
+  .arch-row { grid-template-columns: 1fr; gap: 0.5rem; }
+  .arch-single .arch-box { width: 100%; min-width: 0; }
+  .fan { display: none; }
+  .arch-phone-arrow { display: block; }
+  .gallery { grid-template-columns: 1fr; }
+}

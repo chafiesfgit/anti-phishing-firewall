@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Live inbox{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <h1>Live inbox simulation</h1>
+  <p class="muted">The 40 demo emails arrive one by one. Each one is analyzed <strong>live</strong> by the
+    firewall (no stored scores) and placed in the folder chosen by the decision policy.
+    <span class="marker ok">✓</span> correct,
+    <span class="marker bad">✗</span> error,
+    <span class="marker hold">⏸</span> legitimate email held for review.</p>
+</section>
+
+<!-- ── Controls ── -->
+<section class="card controls">
+  <div class="control-buttons">
+    <button class="btn btn-primary" id="start-btn">Start simulation</button>
+    <button class="btn btn-outline" id="pause-btn" disabled>Pause</button>
+    <button class="btn btn-outline" id="reset-btn">Reset</button>
+  </div>
+  <label class="speed">Speed
+    <select id="speed">
+      <option value="500">0.5 s / email</option>
+      <option value="1000" selected>1 s / email</option>
+      <option value="2000">2 s / email</option>
+    </select>
+  </label>
+  <div class="progress-wrap">
+    <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+    <span id="progress-text" class="muted small">0 / 40 emails</span>
+  </div>
+</section>
+
+<!-- ── Email currently being analyzed ── -->
+<section id="incoming" class="incoming" hidden>
+  <span class="spinner" aria-hidden="true"></span>
+  <span>Analyzing <strong id="incoming-subject"></strong> <span class="muted" id="incoming-sender"></span></span>
+</section>
+
+<p id="inbox-error" class="error" role="alert" hidden></p>
+
+<!-- ── Three folders ── -->
+<section class="folders">
+  <div class="folder deliver">
+    <h2>Inbox (Delivered) <span class="count" id="count-Deliver">0</span></h2>
+    <div class="folder-list" id="list-Deliver"></div>
+  </div>
+  <div class="folder quarantine">
+    <h2>Quarantine <span class="count" id="count-Quarantine">0</span></h2>
+    <div class="folder-list" id="list-Quarantine"></div>
+  </div>
+  <div class="folder block">
+    <h2>Blocked <span class="count" id="count-Block">0</span></h2>
+    <div class="folder-list" id="list-Block"></div>
+  </div>
+</section>
+
+<!-- ── Summary (shown at the end) ── -->
+<section id="summary" class="card summary" hidden>
+  <h2>Simulation summary</h2>
+  <div class="summary-grid" id="summary-grid"></div>
+</section>
+
+<!-- ── Detail modal ── -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+    <h2 id="modal-title">Email details</h2>
+    <div id="modal-content"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/inbox.js') }}"></script>
+{% endblock %}

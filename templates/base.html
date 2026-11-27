@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Anti-Phishing Firewall</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<!-- Decision thresholds from models/policy.json, read by static/js/common.js -->
+<body data-t-low="{{ policy.t_low }}" data-t-high="{{ policy.t_high }}">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('analyze_page') }}">
+        <span class="brand-icon" aria-hidden="true">🛡</span>
+        <span>Multi-Vector Anti-Phishing Firewall</span>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('analyze_page') }}" class="{{ 'active' if active == 'analyze' }}">Analyze</a>
+        <a href="{{ url_for('inbox_page') }}" class="{{ 'active' if active == 'inbox' }}">Live inbox</a>
+        <a href="{{ url_for('performance_page') }}" class="{{ 'active' if active == 'performance' }}">Performance</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">Data Mining — Project 18</footer>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

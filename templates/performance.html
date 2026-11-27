@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <h1>Model performance</h1>
+  <p class="muted">All results below were measured on split C: {{ "{:,}".format(split_size) }} emails never
+    seen during training, tuning or threshold selection.</p>
+</section>
+
+<!-- ── Architecture: email -> 3 parallel vectors -> fusion -> 3 actions ── -->
+<section class="card">
+  <h2>Architecture</h2>
+  <div class="arch">
+    <div class="arch-single">
+      <div class="arch-box input">Incoming email<small>sender · subject · body</small></div>
+    </div>
+
+    <!-- fan-out: the same email goes to the 3 vectors at the same time -->
+    <div class="fan fan-out" aria-hidden="true"><span class="stem"></span><span class="leg"></span><span class="leg"></span><span class="leg"></span></div>
+    <p class="arch-phone-arrow" aria-hidden="true">↓ analyzed in parallel by ↓</p>
+
+    <div class="arch-row">
+      <div class="arch-box">Headers &amp; metadata<small>Multinomial Naive Bayes</small><code>nb_score</code></div>
+      <div class="arch-box">Body language<small>fine-tuned DistilBERT</small><code>bert_score</code></div>
+      <div class="arch-box">Links<small>Complement NB on URL n-grams</small><code>url_score</code></div>
+    </div>
+
+    <!-- converge: the 3 scores feed the fusion model -->
+    <div class="fan fan-in" aria-hidden="true"><span class="stem"></span><span class="leg"></span><span class="leg"></span><span class="leg"></span></div>
+    <p class="arch-phone-arrow" aria-hidden="true">↓</p>
+
+    <div class="arch-single">
+      <div class="arch-box fusion">Fusion — Logistic Regression<small>on the log-odds of the 3 scores</small><code>fusion_score</code></div>
+    </div>
+
+    <div class="fan fan-out" aria-hidden="true"><span class="stem"></span><span class="leg"></span><span class="leg"></span><span class="leg"></span></div>
+    <p class="arch-phone-arrow" aria-hidden="true">↓</p>
+
+    <div class="arch-row">
+      <div class="arch-box deliver">Deliver<small>fusion_score &lt; {{ "%.2f"|format(policy.t_low) }}</small></div>
+      <div class="arch-box quarantine">Quarantine<small>{{ "%.2f"|format(policy.t_low) }} ≤ fusion_score &lt; {{ "%.2f"|format(policy.t_high) }}</small></div>
+      <div class="arch-box block">Block<small>fusion_score ≥ {{ "%.2f"|format(policy.t_high) }}</small></div>
+    </div>
+  </div>
+  <p class="muted small">The three vectors run in parallel on the same email, each looking at a different part of
+    it. The fusion model learns how much to trust each one, so an attack that fools one detector can still be
+    caught by the others.</p>
+</section>
+
+<!-- ── Comparison table ── -->
+<section class="card">
+  <h2>Single models vs fusion (split C, threshold 0.5)</h2>
+  <div class="table-wrap">
+    <table class="metrics">
+      <thead>
+        <tr><th>Model</th><th title="Accuracy">Accuracy</th><th title="Precision">Precision</th>
+            <th title="Recall">Recall</th><th title="F1 score">F1</th><th title="Area under the ROC curve">ROC-AUC</th>
+            <th title="Area under the precision-recall curve">PR-AUC</th><th title="Misclassified emails">Errors</th></tr>
+      </thead>
+      <tbody>
+        {% for row in comparison %}
+        <tr class="{{ 'highlight' if row.is_fusion }}">
+          <td>{{ row.model }}</td>
+          {% for m in row.metrics %}<td>{{ m }}</td>{% endfor %}
+          <td>{{ row.errors }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Alone, the URL model scores poorly on emails: an email without links gets a URL score
+    of 0, so it can only catch link-based attacks. It is useful as one extra input of the fusion.</p>
+</section>
+
+<!-- ── Decision policy ── -->
+<section class="card">
+  <h2>Decision policy</h2>
+  <p>Thresholds chosen on split B: <strong>t_low = {{ "%.2f"|format(policy.t_low) }}</strong> (below: Deliver)
+    and <strong>t_high = {{ "%.2f"|format(policy.t_high) }}</strong> (from here: Block). Scores in between go to
+    Quarantine for human review. Results on split C:</p>
+  <div class="stat-grid policy-cards">
+    {% for r in policy_results %}
+    <div class="stat {{ r.action }}">
+      <div class="stat-value">{{ r.value }}</div>
+      <div class="stat-label">{{ r.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ── Figures (click to enlarge) ── -->
+<section class="card">
+  <h2>Report figures <span class="muted small">(click a figure to enlarge it)</span></h2>
+  <div class="gallery">
+    {% for fig in figures %}
+    <figure>
+      <button type="button" class="figure-btn" data-src="{{ url_for('figure_file', filename=fig.file) }}"
+              data-caption="{{ fig.caption }}" aria-label="Enlarge: {{ fig.caption }}">
+        <!-- loaded immediately (no lazy loading) so every figure always appears -->
+        <img src="{{ url_for('figure_file', filename=fig.file) }}" alt="{{ fig.caption }}">
+      </button>
+      <figcaption>{{ fig.caption }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ── Lightbox for an enlarged figure ── -->
+<div id="lightbox" class="modal lightbox" hidden>
+  <div class="lightbox-box" role="dialog" aria-modal="true" aria-label="Enlarged figure">
+    <button class="modal-close" id="lightbox-close" aria-label="Close">✕</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-caption" class="muted"></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/performance.js') }}"></script>
+{% endblock %}
