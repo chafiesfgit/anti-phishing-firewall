@@ -1,0 +1,13 @@
+{
+  "t_low": 0.12,
+  "t_high": 0.92,
+  "features": [
+    "nb_logit",
+    "bert_logit",
+    "url_logit",
+    "has_url"
+  ],
+  "eps": 1e-06,
+  "target_block_precision": 0.998,
+  "target_miss_rate": 0.003
+}
