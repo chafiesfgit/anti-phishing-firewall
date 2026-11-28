@@ -1,0 +1,128 @@
+% =====================================================================
+\section{Methodology}
+\label{sec:method}
+% =====================================================================
+The pipeline is implemented in four Kaggle notebooks (01 to 04). Preprocessing, the data split and the two Naive Bayes agents are in notebook 02, DistilBERT in notebook 03 and the decision agent in notebook 04. The same preprocessing functions are copied, unchanged, into the prediction engine used by the web application. The classical models use scikit-learn~\cite{pedregosa2011scikit}; DistilBERT uses Hugging Face Transformers~\cite{wolf2020transformers} and PyTorch~\cite{paszke2019pytorch}.
+
+\subsection{Preprocessing}
+\paragraph{Link extraction.} Links are extracted from the \emph{raw} body with the pattern \code{https?://\dots} or \code{www.\dots} (up to the next space, quote or angle bracket), before any cleaning.
+
+\paragraph{Body cleaning (input of the body agent).} The body is lower-cased, every link is replaced by the token \code{urltoken}, every e-mail address by \code{emailtoken}, the Enron artifacts \code{enron}, \code{ect} and \code{hou} are removed, and repeated whitespace is collapsed. The placeholder tokens keep the information ``there is a link here'' without letting the model memorise specific domains of a corpus.
+
+\paragraph{Metadata document (input of the metadata agent).} The headers are turned into a short text: the lower-cased subject followed by four special tokens describing the sender domain, its top-level domain, whether a sender exists, and the number of links in four buckets (none, 1--2, 3--5, more than 5). For example, an email from \code{alert@paypa1-secure.com} with one link and the subject ``Verify your account'' becomes
+\begin{lstlisting}
+verify your account senderdomain_paypa1_secure_com sendertld_com hassender_yes urlcount_few
+\end{lstlisting}
+A missing sender becomes \code{senderdomain\_unknown}, \code{sendertld\_unknown} and \code{hassender\_no}. The date is excluded (Section~\ref{sec:data}).
+
+\paragraph{URL normalisation (input of the link agent).} Each URL is lower-cased and its \code{http(s)://} scheme and \code{www.} prefix are removed, so that the model cannot rely on how the crawler wrote the URLs.
+
+\subsection{A/B/C split and blending}
+The emails are split once, in notebook 02, into three parts \emph{stratified by source and label} with a fixed random seed (Figure~\ref{fig:split}). Each part has a single role:
+\begin{itemize}
+  \item \textbf{A (60\%, 49,491 emails)} trains the base models: the metadata Naive Bayes and DistilBERT;
+  \item \textbf{B (20\%, 16,497 emails)} is scored by the base models and trains the decision agent; the decision thresholds are also chosen on B;
+  \item \textbf{C (20\%, 16,498 emails)} is the final test of the complete firewall and is never used for training or tuning.
+\end{itemize}
+Because the decision agent learns from scores produced on emails that the base models never saw, its weights reflect how the base models behave on new data. The split and the cleaned emails are saved once and reused by notebooks 03 and 04, so all notebooks use exactly the same split. The link agent is trained on a different dataset (the webpages), so it never sees any email during training.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \fill[navy]          (0,0)    rectangle (9,1);
+  \fill[navy!60]       (9,0)    rectangle (12,1);
+  \fill[quarantine!85] (12,0)   rectangle (15,1);
+  \node[text=white, align=center] at (4.5,0.5)  {\textbf{A --- 60\%} \quad 49,491 emails};
+  \node[text=white, align=center] at (10.5,0.5) {\textbf{B --- 20\%}\\[-2pt]\scriptsize 16,497};
+  \node[text=white, align=center] at (13.5,0.5) {\textbf{C --- 20\%}\\[-2pt]\scriptsize 16,498};
+  \node[align=center, font=\footnotesize] at (4.5,-0.6)  {train Naive Bayes (metadata) and DistilBERT};
+  \node[align=center, font=\footnotesize] at (10.5,-0.75) {train the fusion\\choose the thresholds};
+  \node[align=center, font=\footnotesize] at (13.5,-0.75) {final test only\\(never used before)};
+\end{tikzpicture}
+\caption{Blending protocol: the 82,486 emails are split once, stratified by source and label.}
+\label{fig:split}
+\end{figure}
+
+\subsection{Detection agent 1: Naive Bayes on headers and metadata}
+The metadata documents are represented by a bag of unigrams and bigrams (\code{CountVectorizer}, tokens seen at least twice) and classified with Multinomial Naive Bayes. The smoothing parameter $\alpha \in \{0.01, 0.1, 0.5, 1.0\}$ is chosen by 5-fold cross-validation on split A, maximising F1. A first attempt used unshuffled folds; since the rows were ordered by source, each fold contained different corpora and the cross-validation F1 was unfairly low (0.899). With \emph{shuffled} stratified folds, the best value is $\alpha = 0.01$ with a cross-validation F1 of 0.9472. The output of this agent is \code{nb\_score}.
+
+\subsection{Detection agent 2: DistilBERT on the body}
+The cleaned body is tokenised with the \code{distilbert-base-uncased} tokenizer. Measured exactly in tokens, the median body length is 189 tokens and 22.8\% of the bodies exceed 512 tokens and are truncated (Figure~\ref{fig:tokens}). The pre-trained encoder receives a new two-class head (Legitimate, Phishing) and the whole network is fine-tuned on split A, from which 5\% is held out for validation. Table~\ref{tab:bertsettings} lists the settings. Before the full run, a 30-step \emph{dry run} tested the whole pipeline; a sanity check confirmed that the untrained model's loss was close to $\ln 2 \approx 0.693$ (0.6846). Training took 20.6 minutes; the best checkpoint (highest validation F1) is the one after epoch 2. The output of this agent, \code{bert\_score}, is the softmax probability of the Phishing class.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{body_token_length.png}
+\caption{Body length in DistilBERT tokens; the red line is the 512-token limit.}
+\label{fig:tokens}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{DistilBERT fine-tuning settings (left) and training history (right), notebook 03.}
+\label{tab:bertsettings}
+\small
+\begin{minipage}[t]{0.54\textwidth}
+\centering
+\begin{tabular}[t]{ll}
+\toprule
+Setting & Value \\
+\midrule
+Training emails   & 47,016 (split A) \\
+Validation emails & 2,475 (5\% of A) \\
+Max length        & 512 tokens \\
+Batch size        & 16 \\
+Learning rate     & $2\times10^{-5}$ \\
+Schedule          & 10\% warmup, linear decay \\
+Weight decay      & 0.01 \\
+Gradient clipping & 1.0 \\
+Precision         & FP16, Tesla T4 GPU \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\begin{tabular}[t]{crrr}
+\toprule
+Epoch & Train loss & Val.\ acc. & Val.\ F1 \\
+\midrule
+1 & 0.1060 & 0.9830 & 0.9835 \\
+2 & 0.0185 & 0.9899 & \textbf{0.9903} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\subsection{Detection agent 3: URL model, real time versus offline}
+\paragraph{Model A (used by the firewall).} The normalised URL text is split into character n-grams of 3 to 5 characters (within word boundaries), hashed into $2^{20}$ columns, and classified with Complement Naive Bayes ($\alpha=0.1$). Character n-grams capture patterns such as \code{-secure-}, \code{login.}, random strings or the top-level domain. The model is trained on the 1.2 million URLs of the official train split and evaluated on the 361,934 URLs of the test split. In the firewall, each link of an email is scored and the email receives the score of its most dangerous link, \code{url\_score}; an email without links gets 0, and a separate indicator \code{has\_url} records whether the email has at least one link.
+
+\paragraph{Model B (offline comparison only).} A Logistic Regression with balanced class weights is trained on all page attributes: URL length, JavaScript length (raw and obfuscated), page-content length (standardised), HTTPS, WHOIS completeness, top-level domain and country (one-hot encoded, rare values grouped). The IP address is excluded because it identifies a host rather than describing a pattern. Model B is not part of the firewall: its features require visiting the page.
+
+\subsection{Decision agent: Logistic Regression fusion}
+For every email of splits B and C, the three scores are gathered by \code{email\_id}. The base models produce probabilities squashed against 0 and 1 (values such as $10^{-49}$ or $0.99999$ occur), so each probability is clipped to $[10^{-6}, 1-10^{-6}]$ and converted to log-odds. The decision agent uses four features:
+\begin{align}
+  x_1 &= \operatorname{logit}(\code{nb\_score}), &
+  x_2 &= \operatorname{logit}(\code{bert\_score}), \nonumber\\
+  x_3 &= \operatorname{logit}(\code{url\_score}) \times \code{has\_url}, &
+  x_4 &= \code{has\_url}.
+\end{align}
+Multiplying by \code{has\_url} sets the URL feature to 0 when the email has no link, so that a missing link is not mistaken for a ``very safe'' link. The features are standardised and a Logistic Regression is trained on split B; its regularisation strength $C$ is chosen among 10 values by shuffled stratified 5-fold cross-validation minimising the log-loss (chosen value $C = 2.78$).
+
+\subsection{Decision policy}
+The fused probability $p$ is turned into one of three actions:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Action & Rule & Purpose \\
+\midrule
+\textcolor{deliver}{\textbf{Deliver}}       & $p < t_{low}$             & safe email, reaches the inbox \\
+\textcolor{quarantine}{\textbf{Quarantine}} & $t_{low} \le p < t_{high}$ & uncertain, held for human review \\
+\textcolor{block}{\textbf{Block}}           & $p \ge t_{high}$          & confident phishing, rejected \\
+\bottomrule
+\end{tabular}
+\end{center}
+The thresholds are chosen on split B only. To avoid optimistic thresholds, the B scores are computed \emph{out-of-fold}: each email of B is scored by a fusion model trained (with 5-fold cross-validation) without it. Among the thresholds $0.01, 0.02, \dots, 0.99$:
+\begin{itemize}
+  \item $t_{high}$ is the lowest threshold such that at least 99.8\% of the blocked emails are phishing, because blocking a legitimate email is costly;
+  \item $t_{low}$ is the highest threshold (not above $t_{high}$) such that at most 0.3\% of the phishing emails are delivered, because missing an attack is costly.
+\end{itemize}
+This gives $t_{low} = 0.12$ (0.29\% of phishing delivered on B) and $t_{high} = 0.92$ (block precision 99.82\% on B). The thresholds are saved in \code{models/policy.json} and then applied, unchanged, to split C.

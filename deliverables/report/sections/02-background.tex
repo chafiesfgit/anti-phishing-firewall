@@ -1,0 +1,36 @@
+% =====================================================================
+\section{Background}
+\label{sec:background}
+% =====================================================================
+
+\subsection{Naive Bayes for text classification}
+Naive Bayes classifiers apply Bayes' rule with the simplifying assumption that the features are conditionally independent given the class. For a document $d$ made of tokens $w_1,\dots,w_n$, the predicted class is
+\begin{equation}
+  \hat{y} = \arg\max_{c}\; P(c)\prod_{i=1}^{n} P(w_i \mid c).
+\end{equation}
+In the \emph{multinomial} event model, a document is represented by its token counts and $P(w\mid c)$ is estimated from the frequency of $w$ in the documents of class $c$, with additive (Laplace/Lidstone) smoothing controlled by a parameter $\alpha$~\cite{mccallum1998comparison}. Despite its strong assumption, Multinomial Naive Bayes is fast, needs little data and works well on short texts, which makes it a natural choice for headers and subject lines.
+
+\emph{Complement} Naive Bayes~\cite{rennie2003tackling} estimates, for each class, the token statistics of all the \emph{other} classes and assigns a document to the class whose complement fits it worst. This makes the weight estimates more stable when the classes are imbalanced, as in the webpages dataset where only about 2.3\% of the URLs are malicious.
+
+When the vocabulary is very large, as with character n-grams of millions of URLs, tokens can be mapped to a fixed number of columns with a hash function instead of an explicit dictionary (the \emph{hashing trick}~\cite{weinberger2009feature}).
+
+\subsection{Transformers and attention}
+The Transformer~\cite{vaswani2017attention} represents a sentence as a sequence of token vectors and updates each vector with \emph{self-attention}: every token computes how relevant every other token is to it and takes a weighted average of their representations,
+\begin{equation}
+  \mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V,
+\end{equation}
+where $Q$, $K$ and $V$ are linear projections of the token vectors and $d_k$ is their dimension. Several attention heads run in parallel and their outputs are combined. Because each word is interpreted in the light of the whole sentence, a Transformer can distinguish \emph{``please verify your account immediately''} in a phishing email from \emph{``I will verify the figures tomorrow''} in a business email, a difference that a bag of words cannot see.
+
+\subsection{BERT and DistilBERT}
+BERT~\cite{devlin2019bert} is a Transformer encoder pre-trained on large English corpora with two self-supervised tasks: predicting masked words and predicting whether two sentences follow each other. A pre-trained BERT can be \emph{fine-tuned} for a classification task by adding a small classification head on top of the representation of the special \code{[CLS]} token and training the whole network for a few epochs on labelled data.
+
+DistilBERT~\cite{sanh2019distilbert} is a smaller BERT obtained by \emph{knowledge distillation}~\cite{hinton2015distilling}: a compact student network (6 layers instead of 12) is trained to reproduce the outputs of the larger teacher. According to its authors, DistilBERT is about 40\% smaller and 60\% faster than BERT while keeping about 97\% of its language-understanding performance. This trade-off suits a firewall that must analyse every incoming email in real time; we use the lower-case \code{distilbert-base-uncased} model (about 67 million parameters, input limited to 512 tokens).
+
+\subsection{Logistic Regression and stacking}
+Logistic Regression models the probability of the positive class as a sigmoid of a linear combination of the features,
+\begin{equation}
+  P(y=1\mid \mathbf{x}) = \sigma\!\left(\beta_0 + \boldsymbol{\beta}^{\top}\mathbf{x}\right), \qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+\end{equation}
+Its coefficients are easy to interpret: on standardised features, a larger positive weight means that the feature pushes more strongly towards the positive class.
+
+\emph{Stacked generalisation}~\cite{wolpert1992stacked} combines several base models by training a second-level model (the \emph{meta-learner}) on their predictions. To avoid an optimistic meta-learner, the base-model predictions used to train it must come from data the base models did not see. \emph{Blending} is a simple version of stacking that uses a held-out split for this purpose. When the inputs of the meta-learner are probabilities, they are often converted to log-odds, $\operatorname{logit}(p)=\log\frac{p}{1-p}$, which is the natural scale of a Logistic Regression.

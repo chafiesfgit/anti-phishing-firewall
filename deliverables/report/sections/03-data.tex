@@ -1,0 +1,102 @@
+% =====================================================================
+\section{Datasets and exploratory analysis}
+\label{sec:data}
+% =====================================================================
+This section summarises notebook \code{01-eda.ipynb}. All numbers come from its outputs.
+
+\subsection{Phishing Email Dataset}
+The Phishing Email Dataset~\cite{kaggle_emails} gathers six public email corpora and one combined file. Table~\ref{tab:sources} lists the six sources. Together they contain \textbf{82,486 emails}, exactly the number of rows of the combined file: the combined file is only a merge of the six sources, with subject and body in a single column and no header metadata. We therefore work with the six sources, which keep the sender, receiver and date where available, and we add a \code{source} column so that every email can be traced back to its corpus.
+
+\begin{table}[H]
+\centering
+\caption{The six email corpora (notebook 01). Label 1 = malicious, label 0 = legitimate.}
+\label{tab:sources}
+\begin{tabular}{lrrrl}
+\toprule
+Source & Emails & Label 1 & Label 0 & Header metadata \\
+\midrule
+CEAS\_08        & 39,154 & 21,842 & 17,312 & sender, receiver, date, urls \\
+Enron           & 29,767 & 13,976 & 15,791 & none (subject and body only) \\
+Ling            &  2,859 &    458 &  2,401 & none (subject and body only) \\
+Nazario         &  1,565 &  1,565 &      0 & sender, receiver, date, urls \\
+Nigerian\_Fraud &  3,332 &  3,332 &      0 & sender, receiver, date, urls \\
+SpamAssasin     &  5,809 &  1,718 &  4,091 & sender, receiver, date, urls \\
+\midrule
+\textbf{Total}  & \textbf{82,486} & \textbf{42,891} & \textbf{39,595} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The classes are balanced overall (52\% label 1, 48\% label 0, Figure~\ref{fig:classdist}). The analysis of the words learned by the Naive Bayes model (Section~\ref{sec:method}) shows spam vocabulary on the positive side: in this dataset, \textbf{label 1 means malicious email (phishing and spam)}, not phishing only. We keep the dataset's terminology and call label 1 ``phishing'' in the rest of the report.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{email_class_distribution.png}
+\caption{Overall class balance of the email dataset (left) and class composition of each source (right).}
+\label{fig:classdist}
+\end{figure}
+
+\subsection{Malicious and Benign Webpages dataset}
+The Malicious and Benign Webpages dataset~\cite{singh2020webpages,kaggle_webpages} describes about 1.56 million web pages labelled \emph{good} or \emph{bad}, with an official train/test split. Each page has its URL, IP address, country, URL length, JavaScript length (raw and obfuscated), top-level domain, WHOIS completeness, HTTPS usage and raw content. The dataset has no missing values and is highly imbalanced (Table~\ref{tab:webpages}), so accuracy is not a reliable metric; we report precision, recall, F1, ROC-AUC and PR-AUC.
+
+\begin{table}[H]
+\centering
+\caption{Webpages dataset, official splits (notebook 01).}
+\label{tab:webpages}
+\begin{tabular}{lrrrr}
+\toprule
+Split & Pages & Benign & Malicious & Malicious share \\
+\midrule
+Train & 1,200,000 & 1,172,747 & 27,253 & 2.27\% \\
+Test  &   361,934 &   353,872 &  8,062 & 2.23\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key findings of the exploratory analysis}
+
+\paragraph{Missing headers.} Sender, receiver and date are missing for 100\% of the Enron and Ling emails and partly for Nigerian\_Fraud (9.9\% of senders, 14.5\% of dates). Overall, 40.0\% of the emails have no sender. The metadata agent must therefore treat a missing header as an explicit ``unknown'' value instead of discarding the email.
+
+\paragraph{The \code{urls} column is only a flag.} It contains 1.0 (33,806 emails), 0.0 (16,054) or nothing (32,626): it says whether a link exists but not which one. We therefore extract the real links from every body with a regular expression: \textbf{159,563 links}, with a 95.3\% agreement with the original flag where it exists. Enron and Ling bodies contain no links at all, so the link agent can only help on the four other sources.
+
+\paragraph{No duplicates.} No two emails share the same subject and body, so no email can appear in both the training and the test data.
+
+\paragraph{Source bias.} Nazario and Nigerian\_Fraud contain only malicious emails. A model could learn to recognise the \emph{style of a corpus} instead of phishing. Every model is therefore evaluated per source as well as globally.
+
+\paragraph{Corpus artifacts.} The most frequent words (Figure~\ref{fig:topwords}) include mail-server artifacts of the Enron corpus (\code{enron}, \code{ect}, \code{hou}), mailing-list words (\code{python}, \code{submission}) and campaign-specific terms (\code{cnn}, \code{video}). These words identify a source rather than an attack; the preprocessing removes the Enron artifacts and replaces links and addresses with placeholder tokens.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{top_words.png}
+\caption{The 20 most frequent words in legitimate and malicious emails, before cleaning.}
+\label{fig:topwords}
+\end{figure}
+
+\paragraph{Text length.} Malicious emails are shorter (median body length 82 words, against 184 for legitimate emails; Figure~\ref{fig:bodylen}). About 18.4\% of the emails exceed roughly 380 words, the approximate equivalent of DistilBERT's 512-token limit; the exact count in tokens is given in Section~\ref{sec:method}. For truncated emails the model keeps the beginning, where the manipulation hook usually is.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{email_body_length.png}
+\caption{Email body length in words, per class. The dashed line is the approximate DistilBERT limit.}
+\label{fig:bodylen}
+\end{figure}
+
+\paragraph{Urgency vocabulary is a weak signal on its own.} Typical manipulation terms are more frequent in malicious emails (\emph{urgent}: 4.3\% vs 0.5\% of emails; \emph{bank}: 7.3\% vs 1.4\%; \emph{click}: 15.4\% vs 6.1\%), but each term appears in few emails and some are more common in legitimate mail (\emph{update}: 7.0\% vs 4.7\%; \emph{password}: 1.7\% vs 0.8\%), see Figure~\ref{fig:urgency}. Keywords alone are therefore not enough: the meaning depends on the context, which motivates a Transformer for the body.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{urgency_terms.png}
+\caption{Share of emails containing typical urgency and manipulation terms, per class.}
+\label{fig:urgency}
+\end{figure}
+
+\paragraph{Webpage features and the real-time constraint.} The URL length barely separates the classes (mean 37.1 characters for malicious pages, 35.8 for benign ones). In contrast, obfuscated JavaScript (mean length 359 for malicious pages, 0 for benign ones), HTTPS (9.44\% of the pages without HTTPS are malicious, against 0.29\% with HTTPS) and WHOIS completeness (9.48\% vs 0.29\%) separate them almost perfectly (Figure~\ref{fig:webfeatures}). These strong features, however, require \emph{visiting the page} or querying external services. An email firewall only sees the URL text when the email arrives. This leads to two models: a real-time \textbf{Model A} that uses the URL text only, used by the firewall, and an offline \textbf{Model B} that uses all page features, trained only to measure the cost of the real-time constraint.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{webpages_features.png}
+\caption{Webpages dataset: share of malicious pages by HTTPS usage and WHOIS completeness, and URL length distribution per class.}
+\label{fig:webfeatures}
+\end{figure}
+
+\paragraph{Date excluded.} Each corpus covers a different period, so the date of an email would reveal its source rather than its intent. The date is excluded from every model to avoid this leakage.

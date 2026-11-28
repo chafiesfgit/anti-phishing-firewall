@@ -1,0 +1,16 @@
+% =====================================================================
+\section{Conclusion and future work}
+\label{sec:conclusion}
+% =====================================================================
+We built a multi-agent anti-phishing firewall that analyses each incoming email through three independent vectors (headers and metadata, body, links) and fuses them into a single decision: deliver, quarantine or block. The exploratory analysis turned the weaknesses of the data (missing headers, corpus artifacts, source bias, the real-time constraint on links) into design decisions, and a blending protocol kept the final test split untouched.
+
+On 16,498 unseen emails, the fused firewall makes 90 errors, fewer than any single vector (114 for DistilBERT, 765 for Naive Bayes), and corrects the source bias of the metadata model (phishing recall on Ling: 71.4\% with Naive Bayes, 97.8\% after fusion). Its two-threshold policy blocks 98.65\% of the malicious emails, delivers 98.46\% of the legitimate ones, lets 17 attacks through (0.20\%) and sends 1.24\% of the traffic to human review. The models are packaged in a documented engine that reproduces the training scores exactly in its decisions (40/40) and in a web application that demonstrates the firewall live.
+
+\paragraph{Future work.}
+\begin{itemize}
+  \item Train the link agent on links extracted from real phishing emails, and add features for look-alike domains, to reduce the domain shift.
+  \item Evaluate and fine-tune the system on recent, carefully labelled phishing emails, separating phishing from ordinary spam.
+  \item Analyse the parts of the email that are not used yet: HTML structure, attachments and authentication headers.
+  \item Handle long emails beyond 512 tokens and other languages, for example with a multilingual model.
+  \item Deploy the engine behind a production web server and monitor the score distribution over time to detect drift.
+\end{itemize}

@@ -1,0 +1,16 @@
+% =====================================================================
+\section{Discussion and limitations}
+\label{sec:discussion}
+% =====================================================================
+
+\paragraph{Source bias.} Two corpora (Nazario and Nigerian\_Fraud) contain only malicious emails, and two (Enron and Ling) have no headers. A model can partly learn the style of a corpus instead of the intent of an email. We limited this risk by removing corpus artifacts, excluding the date, stratifying the split by source and evaluating every model per source; the per-source results of the fusion (Table~\ref{tab:persource}) are uniformly high. Part of the very high scores may nevertheless come from differences between corpora that would not exist in a real mailbox.
+
+\paragraph{Label noise and the meaning of label 1.} In this dataset, label 1 covers spam as well as phishing, and several emails labelled legitimate look like spam. The firewall therefore learned to block ``malicious email'' in a broad sense. Some of the 17 blocked legitimate emails are probably mislabelled, and the missed attacks are mostly commercial spam rather than social engineering.
+
+\paragraph{Old corpora.} The corpora are older public collections; the Enron emails and the CEAS 2008 messages, for example, are many years old. Phishing techniques, brands and vocabulary have evolved since, so the measured performance is an upper bound for today's attacks until the model is evaluated on recent emails.
+
+\paragraph{Domain shift of the URL model.} The link agent is trained on crawled web pages and applied to links found in emails, two different populations. Its standalone performance on emails is poor and the decision agent gives it a small weight ($+0.13$). The hand-written example shows that it does not recognise look-alike domains such as \code{paypa1-login.com}.
+
+\paragraph{The cost of real time.} An offline model that visits the page (Model B) is far better than the URL-text model (ROC-AUC 0.999 against 0.943, PR-AUC 0.988 against 0.634). A real-time firewall cannot wait for a page visit for every link; a hybrid design could analyse the page later, for example when the user clicks.
+
+\paragraph{Other limitations.} DistilBERT reads only the first 512 tokens (22.8\% of the bodies are truncated); only English text is used; HTML structure, attachments and full authentication headers are not analysed; and the demonstration runs on Flask's development server, on CPU, without authentication.

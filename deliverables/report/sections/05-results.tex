@@ -1,0 +1,173 @@
+% =====================================================================
+\section{Experiments and results}
+\label{sec:results}
+% =====================================================================
+All results in this section are measured on \textbf{split C}: 16,498 emails (7,920 legitimate, 8,578 phishing) never used for training, tuning or threshold selection. The URL model alone is first evaluated on the webpages test split.
+
+\subsection{The URL model on webpages: the cost of real time}
+On the 361,934 test URLs, the real-time Model A reaches a ROC-AUC of 0.943 and a PR-AUC of 0.634, against a random baseline of 0.022 (the share of malicious URLs). At the 0.5 threshold it finds 76.2\% of the malicious URLs, but only 32.4\% of its alarms are correct. The offline Model B, which uses all page features, reaches a ROC-AUC of 0.999 and a PR-AUC of 0.988 (Table~\ref{tab:modelab}, Figure~\ref{fig:cmurl}). The gap between the two models is the price paid for analysing the link at reception time, without visiting the page.
+
+\begin{table}[H]
+\centering
+\caption{URL model (real time) versus page model (offline) on the webpages test split.}
+\label{tab:modelab}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & ROC-AUC & PR-AUC & Malicious precision & Malicious recall \\
+\midrule
+A --- URL text only (real time)   & 0.9426 & 0.6343 & 0.3237 & 0.7617 \\
+B --- all page features (offline) & 0.9992 & 0.9877 & 0.7152 & 0.9861 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.36\textwidth]{cm_url_model.png}\hspace{0.5cm}
+\includegraphics[width=0.36\textwidth]{cm_page_model_all_features.png}
+\caption{Confusion matrices on the webpages test split: Model A, URL text only (left) and Model B, all page features (right).}
+\label{fig:cmurl}
+\end{figure}
+
+Applied to the email links, Model A transfers poorly: the mean URL score is only 0.061 for phishing emails with links, against 0.025 for legitimate ones. Crawled web pages and links found in emails are different populations (domain shift), and Enron and Ling contain no links at all.
+
+\subsection{Each detection agent alone versus the fused firewall}
+Table~\ref{tab:main} compares the three detection agents, each used alone with a 0.5 threshold, with the decision agent that fuses them.
+
+\begin{table}[H]
+\centering
+\caption{Each vector alone versus the fusion on split C (16,498 emails, threshold 0.5). Source: \code{data/model\_comparison\_C.csv}.}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccr}
+\toprule
+Model & Accuracy & Precision & Recall & F1 & ROC-AUC & PR-AUC & Errors \\
+\midrule
+Naive Bayes (metadata) & 0.9536 & 0.9662 & 0.9438 & 0.9549 & 0.9916 & 0.9919 & 765 \\
+DistilBERT (body)      & 0.9931 & 0.9940 & 0.9927 & 0.9934 & 0.9995 & 0.9995 & 114 \\
+URL model (links)      & 0.4907 & 0.8028 & 0.0270 & 0.0523 & 0.5492 & 0.6019 & 8,403 \\
+\midrule
+\textbf{Fusion (Log.\ Regression)} & \textbf{0.9945} & 0.9937 & \textbf{0.9958} & \textbf{0.9948} & \textbf{0.9996} & \textbf{0.9996} & \textbf{90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{DistilBERT is by far the strongest single vector}: 114 errors, against 765 for the metadata model. Reading the body in context captures the persuasive language that keyword counts miss.
+  \item \textbf{The URL model alone is weak on emails}: an email without links gets a score of 0 and is classified as legitimate, so the model can only catch link-based attacks (recall 2.7\%). Its value lies in what it adds to the other vectors.
+  \item \textbf{The fusion beats every single vector}: 90 errors, 21\% fewer than DistilBERT alone and 88\% fewer than Naive Bayes alone, with the best accuracy, recall, F1 and ROC-AUC.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fusion_vs_single_models.png}
+\caption{ROC curves of the single vectors and of the fusion on split C (left) and confusion matrix of the fused firewall at the 0.5 threshold (right).}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.33\textwidth]{cm_naive_bayes_metadata.png}\hspace{0.5cm}
+\includegraphics[width=0.33\textwidth]{cm_distilbert_body.png}
+\caption{Confusion matrices on split C at the 0.5 threshold: Naive Bayes on metadata (left, 283 false positives, 482 missed) and DistilBERT on the body (right, 51 false positives, 63 missed).}
+\label{fig:cmbase}
+\end{figure}
+
+\subsection{What the decision agent learned}
+The Logistic Regression weights on standardised features (Figure~\ref{fig:weights}) show how much the firewall trusts each vector: DistilBERT $+4.76$, Naive Bayes $+2.67$, URL $+0.13$, and $-0.18$ for the presence of a link (intercept $0.436$). The decision agent learned on its own to rely on the two strong vectors and to nearly ignore the weak URL vector, without any manual weighting.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{fusion_weights.png}
+\caption{Weights learned by the fusion model (standardised features). Positive weights push towards phishing.}
+\label{fig:weights}
+\end{figure}
+
+The metadata agent's most phishing-oriented tokens (Figure~\ref{fig:nbtokens}) are typical spam vocabulary, while its most legitimate-oriented tokens are mailing-list markers, which confirms that label 1 covers spam as well as phishing.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{nb_top_tokens.png}
+\caption{Tokens with the highest legitimate (left) and phishing (right) likelihood ratio in the metadata Naive Bayes model.}
+\label{fig:nbtokens}
+\end{figure}
+
+\subsection{Per-source results: correcting the source bias}
+Table~\ref{tab:persource} gives the phishing recall per source for each model. The metadata model is excellent where headers exist (98.9\% on CEAS) but weak where they are missing: 87.4\% on Enron and only \textbf{71.4\% on Ling}. DistilBERT, which reads the body, raises Ling to 94.5\%, and the fusion reaches \textbf{97.8\%}. After fusion, the phishing recall is at least 97.8\% on every source: the firewall no longer depends on the presence of headers.
+
+\begin{table}[H]
+\centering
+\caption{Accuracy and phishing recall per source on split C (notebooks 02, 03 and 04).}
+\label{tab:persource}
+\begin{tabular}{lr cc cc cc}
+\toprule
+& & \multicolumn{2}{c}{Naive Bayes} & \multicolumn{2}{c}{DistilBERT} & \multicolumn{2}{c}{Fusion} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Source & Emails & Acc.\,\% & Recall\,\% & Acc.\,\% & Recall\,\% & Acc.\,\% & Recall\,\% \\
+\midrule
+CEAS\_08        & 7,832 & 98.4 & 98.9 & 99.7 & 99.9 & 99.7  & 99.9 \\
+Enron           & 5,955 & 91.6 & 87.4 & 98.9 & 98.5 & 99.1  & 99.1 \\
+Ling            &   571 & 90.9 & \textbf{71.4} & 98.9 & \textbf{94.5} & 99.5 & \textbf{97.8} \\
+Nazario         &   313 & 93.9 & 93.9 & 99.4 & 99.4 & 100.0 & 100.0 \\
+Nigerian\_Fraud &   666 & 97.9 & 97.9 & 99.8 & 99.8 & 99.8  & 99.8 \\
+SpamAssasin     & 1,161 & 95.7 & 93.0 & 98.6 & 98.0 & 99.1  & 98.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision policy results}
+With $t_{low} = 0.12$ and $t_{high} = 0.92$ (chosen on B), the firewall sorts split C as shown in Table~\ref{tab:policy} and Figure~\ref{fig:policy}.
+
+\begin{table}[H]
+\centering
+\caption{Actions of the firewall on split C.}
+\label{tab:policy}
+\begin{tabular}{l rrr}
+\toprule
+True class & \textcolor{deliver}{\textbf{Deliver}} & \textcolor{quarantine}{\textbf{Quarantine}} & \textcolor{block}{\textbf{Block}} \\
+\midrule
+Legitimate (7,920) & 7,798 (98.46\%) & 105 (1.33\%) & 17 (0.21\%) \\
+Phishing (8,578)   &    17 (0.20\%)  &  99 (1.15\%) & 8,462 (98.65\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{98.65\% of phishing emails are blocked} and only \textbf{17 attacks are delivered (0.20\%)}.
+  \item \textbf{98.46\% of legitimate emails are delivered} and only \textbf{17 are blocked (0.21\%)}; the block precision is 99.80\%.
+  \item The quarantine receives \textbf{1.24\% of the traffic} (204 emails), the uncertain cases a human should review.
+\end{itemize}
+Compared with a single 0.5 threshold (Figure~\ref{fig:roc}, right), the policy reduces the missed attacks from 36 to 17 and the wrongly rejected legitimate emails from 54 to 17, at the cost of sending 204 uncertain emails to review instead of deciding automatically.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\textwidth]{decision_policy.png}
+\caption{Distribution of the fused probability on split C (logarithmic scale) with the two thresholds. Most emails are far from both thresholds.}
+\label{fig:policy}
+\end{figure}
+
+\subsection{Error analysis}
+\paragraph{Missed attacks (17).} Twelve come from Enron, four from SpamAssassin and one from Nigerian\_Fraud. They are mostly polite commercial messages without urgency or threats: ``chicago meeting site'' (a hotel advertisement), ``commercialization of nasa technology'', ``virtual conference and technology showcase'', ``the professional mba seminar'', newsletters. All three vectors were fooled together: DistilBERT scored all 17 below 0.5, Naive Bayes 94\% of them, and their URL score was 0.000 (rounded to three decimals) for all 17. These emails are spam rather than social engineering, and they do not use the manipulation patterns the firewall is built to detect.
+
+\paragraph{Legitimate emails blocked (17).} Nine come from CEAS, six from Enron and two from SpamAssassin. Many of them look exactly like spam: ``Double Your Sales - Get 100 Free Sales Leads'', ``Over 250 Items On Sale at Alpenland International Online!'', ``Don't be Chicken - Try Office Live Small Business'', ``so \dots\ you were looking for a one night stand afterall \dots\ ??''. These are probably \textbf{labelling errors} in the dataset (label noise) rather than errors of the firewall.
+
+\subsection{A hand-written example}
+To check the behaviour on an email that is not in the dataset, we wrote a PayPal-style phishing email (sender \code{security@paypa1-login.com}, subject ``Urgent: your account will be suspended'', a threat of account closure and the link \code{http://paypa1-login.com/verify}) and a legitimate meeting announcement. Table~\ref{tab:handwritten} shows the scores returned by the web application.
+
+\begin{table}[H]
+\centering
+\caption{Two hand-written emails analysed by the firewall.}
+\label{tab:handwritten}
+\begin{tabular}{lccccc}
+\toprule
+Email & \code{nb\_score} & \code{bert\_score} & \code{url\_score} & Fused & Action \\
+\midrule
+PayPal-style phishing      & 1.000000 & 0.999917 & 0.000211 & 0.999633 & \textcolor{block}{\textbf{Block}} \\
+Meeting moved to Thursday  & 0.000000 & 0.000080 & no link  & 0.000758 & \textcolor{deliver}{\textbf{Deliver}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The phishing email is blocked although its link receives an almost-zero URL score: the URL model does not recognise the look-alike domain \code{paypa1-login.com}, but the metadata and body agents are both near 1. This is the multi-vector idea in practice: one weak or fooled vector does not let the attack through.

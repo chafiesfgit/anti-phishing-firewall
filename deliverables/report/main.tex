@@ -1,0 +1,136 @@
+% =====================================================================
+%  Multi-Vector Anti-Phishing Firewall - Technical report
+%  Data Mining, Project 18. Compile with: tectonic main.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ── Encoding, fonts, language ─────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[english]{babel}
+
+% ── Layout ────────────────────────────────────────────────────────────
+\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}   % lets long code words wrap instead of overflowing
+
+% ── Maths, tables, figures ────────────────────────────────────────────
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{listings}
+
+% ── Bibliography and links ────────────────────────────────────────────
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ── Colors of the web application ─────────────────────────────────────
+\definecolor{navy}{HTML}{13294B}
+\definecolor{deliver}{HTML}{1E8E3E}
+\definecolor{quarantine}{HTML}{E37400}
+\definecolor{block}{HTML}{D93025}
+\definecolor{lightgray}{HTML}{F4F6FA}
+\definecolor{midgray}{HTML}{6B7280}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{midgray}Multi-Vector Anti-Phishing Firewall}
+\fancyhead[R]{\small\color{midgray}Data Mining --- Project 18}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,breaklines=true,
+        frame=single,rulecolor=\color{midgray!50},backgroundcolor=\color{lightgray},
+        xleftmargin=4pt,xrightmargin=4pt,aboveskip=6pt,belowskip=6pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ── Title page (no page anchor, so hyperref sees no duplicate page 1) ─
+\pagenumbering{roman}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{1.5cm}
+  {\large\color{midgray} Data Mining module \quad\textbullet\quad 4th-year engineering\par}
+  \vspace{2.8cm}
+  {\color{navy}\rule{\textwidth}{1.2pt}\par}
+  \vspace{0.6cm}
+  {\Huge\bfseries\color{navy} Multi-Vector Anti-Phishing Firewall\par}
+  \vspace{0.4cm}
+  {\Large Real-time detection of social-engineering emails\\ with Naive Bayes, DistilBERT and Logistic Regression fusion\par}
+  \vspace{0.6cm}
+  {\color{navy}\rule{\textwidth}{1.2pt}\par}
+  \vspace{0.5cm}
+  {\large Technical report --- Project 18\par}
+  \vspace{2.2cm}
+
+  \begin{tikzpicture}[font=\small\bfseries, box/.style={draw, rounded corners=3pt, minimum width=2.6cm, minimum height=0.8cm, text=white}]
+    \node[box, fill=deliver]    (d) {DELIVER};
+    \node[box, fill=quarantine, right=0.5cm of d] (q) {QUARANTINE};
+    \node[box, fill=block,      right=0.5cm of q] (b) {BLOCK};
+  \end{tikzpicture}
+
+  \vfill
+  {\large\bfseries Authors\par}
+  \vspace{0.2cm}
+  {\large Sifi Ahmed Chafie\par}
+  {\large Badachi Sohaib\par}
+  \vspace{1.5cm}
+  {\large Academic year 2026--2027\par}
+  \vspace{1cm}
+\end{titlepage}
+
+% ── Abstract (front matter numbered i, ii, ...) ───────────────────────
+\hypersetup{pageanchor=true}
+\begin{abstract}
+\noindent
+Phishing emails exploit urgency, fear and reward to make people reveal credentials or install malware. This project builds a \emph{multi-vector} firewall that analyses each incoming email in real time and decides to deliver it, put it in quarantine for human review, or block it. Three detection agents look at three different parts of the email: a Multinomial Naive Bayes model reads the headers and metadata, a fine-tuned DistilBERT Transformer reads the body, and a Complement Naive Bayes model scores the links from their character n-grams. A Logistic Regression decision agent fuses the log-odds of the three scores, and a two-threshold policy chosen on held-out data turns the fused probability into an action.
+
+The models are trained on the Phishing Email Dataset (82,486 emails from six public corpora) and the Malicious and Benign Webpages dataset (1.56 million pages), with a 60/20/20 blending protocol that keeps the final test split untouched. On 16,498 unseen emails, the fused firewall makes 90 errors, against 114 for DistilBERT alone and 765 for Naive Bayes alone (F1 = 0.9948, ROC-AUC = 0.9996). With the thresholds $t_{low}=0.12$ and $t_{high}=0.92$, it blocks 98.65\% of malicious emails, delivers 98.46\% of legitimate ones, lets 17 attacks through (0.20\%) and sends 1.24\% of the traffic to quarantine. The system is delivered as a documented prediction engine, a parity test that reproduces the training scores (40/40 identical decisions) and a Flask web application with a live inbox demonstration.
+\end{abstract}
+
+\vspace{0.5cm}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\input{sections/01-introduction}
+\input{sections/02-background}
+\input{sections/03-data}
+\input{sections/04-methodology}
+\input{sections/05-results}
+\input{sections/06-application}
+\input{sections/07-discussion}
+\input{sections/08-conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

@@ -1,0 +1,65 @@
+% =====================================================================
+\section{How to run the project}
+\label{app:run}
+% =====================================================================
+Requirements: Python 3.13 (the saved models need scikit-learn 1.6.1), the dependencies pinned in \code{requirements.txt}, and the DistilBERT weights file \code{model.safetensors} (about 255~MB) placed in \code{models/distilbert\_body/}. This file is not stored in the repository; see \code{models/README.md}. The commands below are for Windows PowerShell and come from \code{docs/how-to-run.md}.
+
+\paragraph{1. Create the environment (once).}
+\begin{lstlisting}
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+\end{lstlisting}
+
+\paragraph{2. Activate the environment.}
+\begin{lstlisting}
+.\.venv\Scripts\Activate.ps1
+\end{lstlisting}
+If PowerShell blocks the script, allow local scripts once for the current user:
+\begin{lstlisting}
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+\end{lstlisting}
+
+\paragraph{3. Run the parity test} (expected: \code{Matching actions: 40 / 40}).
+\begin{lstlisting}
+python tests\check_parity.py
+\end{lstlisting}
+
+\paragraph{4. Start the web application} and open \url{http://127.0.0.1:5000}; stop it with Ctrl+C.
+\begin{lstlisting}
+python app.py
+\end{lstlisting}
+
+% =====================================================================
+\section{Repository structure}
+\label{app:structure}
+% =====================================================================
+\begin{lstlisting}
+phishing-firewall/
+|-- app.py                Flask web application (pages + JSON API)
+|-- requirements.txt      Pinned dependencies (same versions as on Kaggle)
+|-- firewall/             Prediction engine: preprocessing, 3 agents, fusion, policy
+|-- templates/  static/   Web interface (HTML, CSS, JavaScript)
+|-- tests/                check_parity.py: local engine vs Kaggle scores
+|-- notebooks/            01-eda, 02-preprocessing-nb-url, 03-distilbert-body,
+|                         04-fusion-logreg (Kaggle, outputs included)
+|-- models/               Trained models + policy.json (+ README)
+|-- data/                 demo_inbox.json, model_comparison_C.csv (+ README)
+|-- figures/              14 report figures
+|-- docs/                 architecture, project structure, how to run, development log
+`-- deliverables/         this report and the presentation
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{The four notebooks, run in order on Kaggle.}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Notebook & Content \\
+\midrule
+\code{01-eda} & Exploration of both datasets, data quality, class balance, text length, link extraction, vocabulary, webpage features, design decisions. \\
+\code{02-preprocessing-nb-url} & Cleaning, metadata document, A/B/C split; Naive Bayes on metadata; URL model A (real time) and page model B (offline). \\
+\code{03-distilbert-body} & Tokenisation analysis, fine-tuning of DistilBERT on split A (Tesla T4), evaluation on split C. \\
+\code{04-fusion-logreg} & Logistic Regression fusion, comparison with the single vectors, decision thresholds, error analysis, demo inbox export. \\
+\bottomrule
+\end{tabularx}
+\end{table}

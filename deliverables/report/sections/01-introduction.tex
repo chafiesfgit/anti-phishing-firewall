@@ -1,0 +1,59 @@
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+% =====================================================================
+
+\subsection{Phishing and social engineering}
+Phishing is a form of social engineering: instead of attacking a system, the attacker manipulates a person. A typical phishing email imitates a bank, a delivery service or a colleague, creates a sense of urgency (\emph{``your account will be suspended within 24 hours''}) and pushes the reader to click a link, open an attachment or type a password. Because the attack targets human judgment, technical protections such as firewalls and antivirus software are not enough on their own; the email itself must be analysed before it reaches the inbox.
+
+An email offers several independent clues. The \emph{headers} reveal who sent it and from which domain; the \emph{body} carries the persuasive language; the \emph{links} point to the page where the victim is supposed to act. An attacker can disguise one of these clues, but disguising all of them at the same time is much harder. This observation is the starting point of the project.
+
+\subsection{Objective of Project 18}
+The course brief defines Project 18, \emph{Multi-Vector Anti-Phishing Firewall}, as follows: analyse incoming emails in real time to block social-engineering attempts, using the Phishing Email Dataset and the Malicious and Benign Webpages dataset, with Naive Bayes for headers and metadata, a Transformer for urgency and manipulative semantics in the body, and Logistic Regression for automatic quarantine. The brief also asks for a multi-agent architecture in which agents integrate the data-mining and deep-learning models of the course, and for three deliverables: a technical report, documented source code and a demonstration.
+
+\subsection{Approach: a multi-agent firewall}
+We designed the firewall as a set of cooperating agents (Figure~\ref{fig:architecture}):
+\begin{itemize}
+  \item three \textbf{detection agents}, each specialised on one vector of the email and each producing a phishing probability: a Multinomial Naive Bayes agent on headers and metadata, a fine-tuned DistilBERT agent on the body, and a Complement Naive Bayes agent on the links;
+  \item one \textbf{decision agent} that fuses the three probabilities with a Logistic Regression and applies a two-threshold policy: \textcolor{deliver}{\textbf{Deliver}}, \textcolor{quarantine}{\textbf{Quarantine}} (human review) or \textcolor{block}{\textbf{Block}}.
+\end{itemize}
+The detection agents are independent: each has its own input, preprocessing and model, and they communicate with the decision agent only through their output probability.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    font=\small,
+    agent/.style={draw=navy, line width=0.9pt, rounded corners=4pt, fill=white, align=center, minimum width=3.9cm, minimum height=1.35cm},
+    act/.style={draw, line width=0.9pt, rounded corners=4pt, align=center, minimum width=3.1cm, minimum height=0.85cm, font=\small\bfseries},
+    arr/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, draw=navy},
+    lab/.style={font=\scriptsize\ttfamily, fill=white, inner sep=1pt}]
+  \node[agent, dashed] (email) {\textbf{Incoming email}\\ sender $\cdot$ subject $\cdot$ body};
+  \node[agent, below left=1.1cm and 0.7cm of email] (nb) {\textbf{Headers \& metadata agent}\\ Multinomial Naive Bayes};
+  \node[agent, below=1.1cm of email] (bert) {\textbf{Body agent}\\ fine-tuned DistilBERT};
+  \node[agent, below right=1.1cm and 0.7cm of email] (url) {\textbf{Link agent}\\ Complement NB, char n-grams};
+  \node[agent, below=1.3cm of bert, fill=navy, text=white, minimum width=6.2cm] (fus) {\textbf{Decision agent}\\ Logistic Regression on log-odds + policy};
+  \node[act, below left=1.1cm and 0.2cm of fus, fill=deliver!12, draw=deliver, text=deliver] (d) {Deliver\\[-1pt]{\scriptsize\normalfont $p < 0.12$}};
+  \node[act, below=1.1cm of fus, fill=quarantine!12, draw=quarantine, text=quarantine] (q) {Quarantine\\[-1pt]{\scriptsize\normalfont $0.12 \le p < 0.92$}};
+  \node[act, below right=1.1cm and 0.2cm of fus, fill=block!12, draw=block, text=block] (b) {Block\\[-1pt]{\scriptsize\normalfont $p \ge 0.92$}};
+  \draw[arr] (email.south) -- (nb.north);
+  \draw[arr] (email.south) -- (bert.north);
+  \draw[arr] (email.south) -- (url.north);
+  \draw[arr] (nb.south) -- node[lab, pos=0.45] {nb\_score} (fus.north west);
+  \draw[arr] (bert.south) -- node[lab] {bert\_score} (fus.north);
+  \draw[arr] (url.south) -- node[lab, pos=0.45] {url\_score} (fus.north east);
+  \draw[arr] (fus.south) -- (d.north);
+  \draw[arr] (fus.south) -- (q.north);
+  \draw[arr] (fus.south) -- (b.north);
+\end{tikzpicture}
+\caption{Multi-agent architecture of the firewall. Three independent detection agents score the same email; the decision agent fuses their probabilities and applies the quarantine policy.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Contributions}
+\begin{enumerate}
+  \item An exploratory analysis of both datasets that identifies the risks of source bias, corpus artifacts and data leakage, and turns them into design decisions (Section~\ref{sec:data}).
+  \item Three detection agents trained with a leakage-free 60/20/20 blending protocol, including a comparison between a real-time URL model and an offline model that uses all page features (Section~\ref{sec:method}).
+  \item A Logistic Regression fusion on log-odds features and a decision policy whose thresholds are chosen on held-out, out-of-fold scores (Sections~\ref{sec:method} and~\ref{sec:results}).
+  \item An evaluation on 16,498 unseen emails, per source and with an error analysis (Section~\ref{sec:results}).
+  \item A documented prediction engine, a parity test against the training scores, and a Flask web application with a live inbox demonstration (Section~\ref{sec:app}).
+\end{enumerate}

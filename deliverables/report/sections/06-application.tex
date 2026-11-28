@@ -1,0 +1,57 @@
+% =====================================================================
+\section{The web application}
+\label{sec:app}
+% =====================================================================
+The trained agents are packaged into a prediction engine and a web application, so that the firewall can be used and demonstrated outside the notebooks.
+
+\subsection{Architecture}
+\begin{itemize}
+  \item \textbf{Prediction engine} (\code{firewall/engine.py}). The class \code{PhishingFirewall} loads every model once, at start-up: the two Naive Bayes pipelines, the fine-tuned DistilBERT (on CPU, in evaluation mode), the fusion model and the policy file. Its method \code{analyze(sender, subject, body)} runs the three detection agents, the fusion and the policy, and returns the three scores, the score of every link, the fused probability, the action and a short list of human-readable reasons. The preprocessing functions are exact copies of the training notebooks. In the current implementation the three detection agents are independent components called one after the other for each email; they share no state and could run in parallel.
+  \item \textbf{Flask backend} (\code{app.py}, built with Flask~\cite{flask}). It serves three pages and a JSON API: \code{POST /api/analyze} analyses one email, \code{GET /api/demo-inbox} returns 40 unseen emails of split C exported by notebook 04 (their text only, without the stored scores), and a read-only route serves the report figures.
+  \item \textbf{Frontend} (\code{templates/}, \code{static/}). Plain HTML, CSS and JavaScript, with the same colour code everywhere: green for Deliver, orange for Quarantine, red for Block.
+\end{itemize}
+
+The three pages are:
+\begin{itemize}
+  \item \textbf{Analyze}: the user pastes an email (or loads an example from the demo inbox) and sees the verdict, the fused probability, the three agent scores as bars, the position of the fused score on the 0--100\% policy scale, the reasons, the links with their individual scores and the analysis time (Figure~\ref{fig:appanalyze}).
+  \item \textbf{Live inbox}: the 40 demo emails ``arrive'' one by one; each is sent \emph{live} to the API and placed in the Inbox, Quarantine or Blocked folder, with a marker comparing the decision with the true label (Figure~\ref{fig:appinbox}). The live run gives 17 delivered, 6 quarantined and 17 blocked emails, identical to the decisions computed on Kaggle.
+  \item \textbf{Performance}: the architecture, the comparison table, the policy results and the report figures (Figure~\ref{fig:appperf}).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{app-analyze.png}
+\caption{Analyze page with the hand-written PayPal-style phishing email: blocked with a fused probability of 99.96\%, although the link agent scores the link near zero.}
+\label{fig:appanalyze}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{app-inbox.png}
+\caption{Live inbox after the full simulation of the 40 demo emails, each analysed live by the firewall.}
+\label{fig:appinbox}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{app-performance.png}
+\caption{Performance page: the multi-agent architecture and the comparison of the models on split C.}
+\label{fig:appperf}
+\end{figure}
+
+\subsection{Parity with the training environment}
+A model that behaves differently in production than in the notebooks would make every reported number meaningless. The script \code{tests/check\_parity.py} runs the local engine on the 40 demo emails and compares its outputs with the scores computed on Kaggle. The library versions are pinned to those used for training (Python 3.13, scikit-learn 1.6.1, transformers 5.20.2, PyTorch 2.11.0). Results:
+\begin{itemize}
+  \item \textbf{40/40 identical decisions};
+  \item maximum absolute difference: $5\times10^{-11}$ for \code{nb\_score}, $4\times10^{-11}$ for \code{url\_score}, $3.4\times10^{-4}$ for \code{bert\_score} and $6.3\times10^{-4}$ for the fused score;
+  \item about 285~ms per email on a laptop CPU.
+\end{itemize}
+The small DistilBERT differences are expected: the scores on Kaggle were computed on a GPU in half precision (FP16), the local engine runs on a CPU in full precision (FP32).
+
+\subsection{Robustness and security of the application}
+\begin{itemize}
+  \item \textbf{Input validation}: the body is required and limited to 20,000 characters, the sender to 500 and the subject to 1,000; invalid requests receive a clear JSON error (HTTP 400, or 413 for a body that is too long).
+  \item \textbf{HTML escaping}: every piece of email text is escaped before it is inserted in the page, so a malicious email cannot inject HTML or scripts into the interface.
+  \item \textbf{One model load, one analysis at a time}: the models are loaded once at start-up (the debug reloader, which would load them twice, is disabled) and a lock protects them from concurrent requests.
+  \item \textbf{No stored scores in the demonstration}: the live inbox recomputes every decision through the API.
+\end{itemize}
