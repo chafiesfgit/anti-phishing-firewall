@@ -123,7 +123,7 @@ The web interface has three pages: **Analyze** (score one email and see why), **
 
 The DistilBERT weights file `models/distilbert_body/model.safetensors` (~255 MB) is **not stored in the repository** (GitHub rejects files over 100 MB). It comes from the output of Kaggle notebook 03 and must be placed in `models/distilbert_body/` before running the app.
 
-Download link: (added at the GitHub step)
+Download link: https://github.com/chafiesfgit/anti-phishing-firewall/releases/download/v1.0/model.safetensors
 
 All other model files are included; see [models/README.md](models/README.md).
 

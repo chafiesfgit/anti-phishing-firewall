@@ -23,7 +23,7 @@ All models were trained on Kaggle by the four notebooks in [`../notebooks/`](../
 
 `model.safetensors` (~255 MB) is **not stored in the repository**, because GitHub rejects files larger than 100 MB. It comes from the **Output of Kaggle notebook 03** (`03_DistilBERT_body`), folder `models/distilbert_body/`.
 
-Download link: (added at the Git/GitHub step)
+Download link: https://github.com/chafiesfgit/anti-phishing-firewall/releases/download/v1.0/model.safetensors
 
 After downloading, place it here:
 
