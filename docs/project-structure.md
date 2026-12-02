@@ -47,11 +47,16 @@ phishing-firewall/
 │
 ├── figures/                   14 report figures exported by the notebooks, shown on the Performance page
 │
+├── deliverables/
+│   ├── report/                Technical report: report.pdf, LaTeX sources (main.tex, sections/, references.bib), figures
+│   ├── presentation/          Academic presentation (.pptx), speaker script, build script, assets
+│   └── pitch/                 Pitch deck (Project18_Pitch.pptx), pitch script, professional Q&A, build script, assets
+│
 └── docs/
     ├── architecture.md        System design, data flow, training pipeline, file map
     ├── how-to-run.md          Windows PowerShell commands to run the parity test and the web app
     ├── project-structure.md   This file
-    └── development-log.md     Development history by phase, with the prompts used
+    └── development-log.md     Development history by phase: goals, decisions and results
 ```
 
 \* `model.safetensors` (~255 MB) is not stored in the repository; see [`../models/README.md`](../models/README.md).

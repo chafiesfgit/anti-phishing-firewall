@@ -93,6 +93,7 @@ models/             Trained models and decision policy
 data/               Demo inbox (40 unseen emails) and results table
 figures/            Report figures
 docs/               Documentation
+deliverables/       Technical report (LaTeX + PDF), presentation and pitch deck
 ```
 
 | Document | Content |
@@ -100,9 +101,12 @@ docs/               Documentation
 | [docs/architecture.md](docs/architecture.md) | System design, data flow, training pipeline, file map |
 | [docs/project-structure.md](docs/project-structure.md) | What each folder and file is for |
 | [docs/how-to-run.md](docs/how-to-run.md) | Windows commands to run the parity test and the web app |
-| [docs/development-log.md](docs/development-log.md) | Development history by phase, with the prompts used |
+| [docs/development-log.md](docs/development-log.md) | Development history by phase: goals, decisions and results |
 | [models/README.md](models/README.md) | Each model file, its origin and the version requirements |
 | [data/README.md](data/README.md) | Origin and format of the data files |
+| [deliverables/report/report.pdf](deliverables/report/report.pdf) | Technical report |
+| [deliverables/pitch/](deliverables/pitch/) | Pitch deck (`Project18_Pitch.pptx`), speaking script and Q&A preparation |
+| [deliverables/presentation/](deliverables/presentation/) | Academic presentation and speaker script |
 
 ## Quick start
 
