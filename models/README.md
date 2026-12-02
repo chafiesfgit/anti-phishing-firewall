@@ -6,7 +6,7 @@ All models were trained on Kaggle by the four notebooks in [`../notebooks/`](../
 |---|---|---|---|---|
 | `nb_metadata.joblib` | 2.5 MB | notebook 02 | scikit-learn `Pipeline`: `CountVectorizer` (unigrams + bigrams, `min_df=2`) + `MultinomialNB` (alpha tuned by 5-fold CV) | Vector 1: phishing probability from subject, sender domain/TLD and number of links (`nb_score`) |
 | `url_model.joblib` | 40 MB | notebook 02 | scikit-learn `Pipeline`: `HashingVectorizer` (char_wb 3–5-grams, 2²⁰ features) + `ComplementNB` (alpha 0.1) | Vector 3: malicious probability of each link; the email gets its most dangerous link (`url_score`) |
-| `distilbert_body/` | 256 MB | notebook 03 | Fine-tuned `distilbert-base-uncased` for 2-class sequence classification (0 = Legitimate, 1 = Phishing) | Vector 2: phishing probability of the cleaned body (`bert_score`) |
+| `distilbert_body/` | 255 MB | notebook 03 | Fine-tuned `distilbert-base-uncased` for 2-class sequence classification (0 = Legitimate, 1 = Phishing) | Vector 2: phishing probability of the cleaned body (`bert_score`) |
 | `fusion_logreg.joblib` | 5 KB | notebook 04 | scikit-learn `Pipeline`: `StandardScaler` + `LogisticRegressionCV` on 4 features | Fusion of the three vectors (`fusion_score`) |
 | `policy.json` | < 1 KB | notebook 04 | Decision thresholds and fusion settings | Deliver / Quarantine / Block decision |
 

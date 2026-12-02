@@ -49,8 +49,8 @@ phishing-firewall/
 │
 ├── deliverables/
 │   ├── report/                Technical report: report.pdf, LaTeX sources (main.tex, sections/, references.bib), figures
-│   ├── presentation/          Academic presentation (.pptx), speaker script, build script, assets
-│   └── pitch/                 Pitch deck (Project18_Pitch.pptx), pitch script, professional Q&A, build script, assets
+│   ├── pitch/                 Pitch deck (Project18_Pitch.pptx), build script, assets
+│   └── presentation/          Technical presentation (.pptx with speaker notes), build script, assets
 │
 └── docs/
     ├── architecture.md        System design, data flow, training pipeline, file map

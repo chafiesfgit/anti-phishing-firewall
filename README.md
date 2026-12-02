@@ -104,17 +104,18 @@ deliverables/       Technical report (LaTeX + PDF), presentation and pitch deck
 | [docs/development-log.md](docs/development-log.md) | Development history by phase: goals, decisions and results |
 | [models/README.md](models/README.md) | Each model file, its origin and the version requirements |
 | [data/README.md](data/README.md) | Origin and format of the data files |
-| [deliverables/report/report.pdf](deliverables/report/report.pdf) | Technical report |
-| [deliverables/pitch/](deliverables/pitch/) | Pitch deck (`Project18_Pitch.pptx`), speaking script and Q&A preparation |
-| [deliverables/presentation/](deliverables/presentation/) | Academic presentation and speaker script |
+| [deliverables/README.md](deliverables/README.md) | Technical report, pitch deck and technical presentation |
 
 ## Quick start
 
 Requirements: Python 3.13 (the saved models need scikit-learn 1.6.1, which does not support newer Python versions).
 
 ```powershell
+git clone https://github.com/chafiesfgit/anti-phishing-firewall.git phishing-firewall
+cd phishing-firewall
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Invoke-WebRequest https://github.com/chafiesfgit/anti-phishing-firewall/releases/download/v1.0/model.safetensors -OutFile models\distilbert_body\model.safetensors
 .\.venv\Scripts\python.exe tests\check_parity.py     # expected: Matching actions: 40 / 40
 .\.venv\Scripts\python.exe app.py                    # then open http://127.0.0.1:5000
 ```

@@ -1,15 +1,27 @@
 # How to run (Windows, PowerShell)
 
-Requirements: Python 3.13 and the virtual environment `.venv` in the project folder (created with `pip install -r requirements.txt`), and the model file `models/distilbert_body/model.safetensors` in place (see [`../models/README.md`](../models/README.md)).
+Requirements: Git and Python 3.13 (the saved models need scikit-learn 1.6.1, which has no wheels for newer Python versions).
+
+## 0. First-time setup (once)
+
+```powershell
+git clone https://github.com/chafiesfgit/anti-phishing-firewall.git phishing-firewall
+cd phishing-firewall
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Invoke-WebRequest https://github.com/chafiesfgit/anti-phishing-firewall/releases/download/v1.0/model.safetensors -OutFile models\distilbert_body\model.safetensors
+```
+
+The last command downloads the DistilBERT weights (~255 MB), which are not stored in the repository (see [`../models/README.md`](../models/README.md)).
 
 ## 1. Open a terminal in the project folder
 
 In VS Code: **File → Open Folder…** and choose `phishing-firewall`, then **Terminal → New Terminal**.
 
-Or in any PowerShell window, go to the project folder (adapt the path to where you saved it):
+Or in any PowerShell window, go to the project folder:
 
 ```powershell
-cd "C:\Users\<user>\Documents\UNI\01_UNI_2027\DM\phishing-firewall"
+cd path\to\phishing-firewall
 ```
 
 The prompt must end with `phishing-firewall>` before you run the next commands.

@@ -3,9 +3,9 @@
 Same visual identity and build approach as ../presentation/build_presentation.py (the academic deck,
 which is left untouched and serves as the technical backup). Every number comes from the project:
 notebooks, data/model_comparison_C.csv, the report and tests/check_parity.py.
-Run with the tools environment (not the project .venv):
+Requires python-pptx and Pillow (build tools, not in requirements.txt). From this folder:
 
-    ..\\..\\..\\_workspace\\tools-venv\\Scripts\\python.exe build_pitch.py
+    python build_pitch.py
 """
 from pathlib import Path
 

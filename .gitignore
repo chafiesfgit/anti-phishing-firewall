@@ -17,3 +17,8 @@ models/distilbert_body/model.safetensors
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ── Personal presentation preparation (kept locally, not published) ───────
+deliverables/presentation/speaker-script.md
+deliverables/pitch/pitch-script.md
+deliverables/pitch/professional-qa.md

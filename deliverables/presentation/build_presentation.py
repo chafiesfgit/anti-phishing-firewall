@@ -2,9 +2,9 @@
 
 Every diagram is drawn with native PowerPoint shapes and the URL-model chart is
 a native chart, so the whole deck stays editable. Images come from assets/.
-Run with the tools environment (not the project .venv):
+Requires python-pptx and Pillow (build tools, not in requirements.txt). From this folder:
 
-    ..\\..\\..\\_workspace\\tools-venv\\Scripts\\python.exe build_presentation.py
+    python build_presentation.py
 """
 from pathlib import Path
 
